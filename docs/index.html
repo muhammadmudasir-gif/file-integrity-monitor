@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>File Integrity Monitor — did anything change?</title>
+<style>
+  :root {
+    --paper: #f7f9fc; --ink: #101a2b; --muted: #5c6b80;
+    --cobalt: #2456d6; --cobalt-soft: #e6edfd;
+    --line: #cfd9e8; --grid: #e3eaf5;
+    --ok: #16794a; --warn: #b45309; --bad: #b42318; --move: #6b21a8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 15px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 40px 20px 80px; }
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 18px; margin-bottom: 26px; }
+  .kicker { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--cobalt); font-weight: 700; }
+  h1 { font-size: clamp(24px, 4vw, 34px); margin: 8px 0 6px; letter-spacing: -.02em; line-height: 1.15; }
+  .lede { color: var(--muted); margin: 0; max-width: 62ch; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 18px; box-shadow: 0 1px 0 rgba(16,26,43,.04); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+  .slot h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; margin: 0 0 10px; color: var(--muted); }
+  .slot .state { font-size: 12px; color: var(--muted); min-height: 34px; margin-top: 8px; }
+  .slot .state.ready { color: var(--ok); }
+  label.file {
+    display: inline-block; cursor: pointer; border: 1px dashed var(--cobalt); color: var(--cobalt);
+    background: var(--cobalt-soft); border-radius: 8px; padding: 9px 13px; font-size: 13px; font-weight: 700;
+  }
+  label.file:hover { background: #d8e4fc; }
+  input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  button {
+    font: inherit; font-weight: 700; cursor: pointer; border-radius: 8px; padding: 10px 16px;
+    border: 1px solid var(--cobalt); background: var(--cobalt); color: #fff;
+  }
+  button:hover { filter: brightness(1.08); }
+  button.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .note { font-size: 12px; color: var(--muted); }
+  #out { margin-top: 6px; }
+  .verdict { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .verdict .big { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+  .pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; padding: 3px 8px; border-radius: 99px; }
+  .pill.ok { background: #e7f6ee; color: var(--ok); }
+  .pill.bad { background: #fdeceb; color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  td.path { word-break: break-all; }
+  .tag { font-size: 10px; font-weight: 700; letter-spacing: .06em; padding: 2px 7px; border-radius: 4px; text-transform: uppercase; }
+  .tag.MODIFIED { background: #fff4e5; color: var(--warn); }
+  .tag.ADDED { background: #e7f6ee; color: var(--ok); }
+  .tag.DELETED { background: #fdeceb; color: var(--bad); }
+  .tag.MOVED { background: #f3e8ff; color: var(--move); }
+  .empty { color: var(--muted); font-size: 14px; padding: 10px 0; }
+  .err { background: #fdeceb; border: 1px solid #f5c2be; color: var(--bad); border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+  footer { margin-top: 34px; border-top: 1px solid var(--line); padding-top: 14px; color: var(--muted); font-size: 12px; }
+  code { background: var(--cobalt-soft); padding: 1px 5px; border-radius: 4px; color: #123a9e; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Security tool 05</div>
+    <h1>Did anything change?</h1>
+    <p class="lede">Fingerprint a folder with SHA-256, then fingerprint it again later. Anything that was modified, added, deleted or renamed shows up. Everything runs in your browser: files are hashed locally and never uploaded.</p>
+  </header>
+
+  <div id="errors"></div>
+
+  <div class="card">
+    <div class="row">
+      <div class="slot">
+        <h2>Snapshot A — trusted baseline</h2>
+        <label class="file" for="pickA">Choose folder</label>
+        <input type="file" id="pickA" webkitdirectory directory multiple />
+        <div class="state" id="stateA">No baseline yet.</div>
+      </div>
+      <div class="slot">
+        <h2>Snapshot B — check it later</h2>
+        <label class="file" for="pickB">Choose folder</label>
+        <input type="file" id="pickB" webkitdirectory directory multiple />
+        <div class="state" id="stateB">Nothing scanned yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="actions">
+      <button id="compare" disabled>Compare A → B</button>
+      <button class="ghost" id="sample">See a sample report</button>
+      <button class="ghost" id="reset">Clear</button>
+    </div>
+    <p class="note" style="margin:12px 0 0">Tip: pick the same folder for A, edit a file, then pick it again for B. Snapshots are kept in this tab only.</p>
+  </div>
+
+  <div class="card" id="out">
+    <div class="empty">Nothing compared yet.</div>
+  </div>
+
+  <footer>
+    CLI: <code>python fim.py init ./project</code> then <code>python fim.py check ./project</code> — same logic, detects renamed files as moves, and verifies its own baseline checksum.
+  </footer>
+</div>
+<script src="fim.js"></script>
+<script>
+(function () {
+  "use strict";
+  var A = null, B = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function showErrors(list) {
+    var box = $("errors");
+    if (!list || !list.length) { box.innerHTML = ""; return; }
+    box.innerHTML = list.map(function (e) {
+      return '<div class="err">' + esc(e.path ? e.path + ": " + e.error : e.error) + "</div>";
+    }).join("");
+  }
+
+  function count(map) { return Object.keys(map).length; }
+
+  function setState(which) {
+    var snap = which === "A" ? A : B;
+    var el = $("state" + which);
+    if (!snap) { el.className = "state"; el.textContent = which === "A" ? "No baseline yet." : "Nothing scanned yet."; return; }
+    el.className = "state ready";
+    el.textContent = count(snap.files) + " file" + (count(snap.files) === 1 ? "" : "s") + " hashed" + (snap.saved ? " · saved " + snap.saved.slice(11, 19) : "");
+  }
+
+  function render(diff, label) {
+    var n = FimEngine.summarize(diff);
+    var out = $("out");
+    var rows = [];
+    diff.modified.forEach(function (p) { rows.push(["MODIFIED", p, "content changed"]); });
+    diff.added.forEach(function (p) { rows.push(["ADDED", p, "new file"]); });
+    diff.deleted.forEach(function (p) { rows.push(["DELETED", p, "gone"]); });
+    diff.moved.forEach(function (m) { rows.push(["MOVED", m.from + " → " + m.to, "same content, new path"]); });
+
+    var head = '<div class="verdict"><span class="big">' + n + " change" + (n === 1 ? "" : "s") + "</span>" +
+      '<span class="pill ' + (n ? "bad" : "ok") + '">' + (n ? "integrity broken" : "all clear") + "</span>" +
+      (label ? '<span class="note">' + esc(label) + "</span>" : "") + "</div>";
+
+    if (!n) {
+      out.innerHTML = head + '<div class="empty">Every file matches the baseline byte for byte.</div>';
+      return;
+    }
+    var body = rows.map(function (r) {
+      return "<tr><td><span class=\"tag " + r[0] + '">' + r[0] + '</span></td><td class="path">' + esc(r[1]) + "</td><td class=\"note\">" + esc(r[2]) + "</td></tr>";
+    }).join("");
+    out.innerHTML = head + "<table><thead><tr><th>Change</th><th>Path</th><th>Meaning</th></tr></thead><tbody>" + body + "</tbody></table>";
+  }
+
+  function updateCompareBtn() {
+    $("compare").disabled = !(A && B);
+  }
+
+  function wirePicker(id, key) {
+    $(id).addEventListener("change", async function (ev) {
+      var files = ev.target.files;
+      if (!files || !files.length) return;
+      showErrors([]);
+      var el = $("state" + key);
+      el.className = "state";
+      el.textContent = "Hashing " + files.length + " file(s)…";
+      try {
+        var snap = await FimEngine.snapshotFromFiles(files);
+        snap.saved = new Date().toISOString();
+        if (key === "A") A = snap; else B = snap;
+        setState(key);
+        if (snap.errors.length) showErrors(snap.errors);
+        updateCompareBtn();
+      } catch (e) {
+        el.textContent = "Could not read that folder.";
+        showErrors([{ error: e.message || String(e) }]);
+      }
+    });
+  }
+
+  wirePicker("pickA", "A");
+  wirePicker("pickB", "B");
+
+  $("compare").addEventListener("click", function () {
+    if (!A || !B) return;
+    render(FimEngine.compareMaps(A.files, B.files), "A: " + count(A.files) + " files · B: " + count(B.files) + " files");
+  });
+
+  $("sample").addEventListener("click", function () {
+    var oldSnap = {
+      "index.html": { sha256: "a1", size: 2400, type: "file" },
+      "src/app.js": { sha256: "b2", size: 9100, type: "file" },
+      "src/utils.js": { sha256: "c3", size: 1200, type: "file" },
+      "assets/logo.png": { sha256: "d4", size: 18400, type: "file" },
+      "notes/todo.md": { sha256: "e5", size: 300, type: "file" }
+    };
+    var newSnap = {
+      "index.html": { sha256: "a1", size: 2400, type: "file" },
+      "src/app.js": { sha256: "b2", size: 9100, type: "file" },
+      "src/main.js": { sha256: "c3", size: 1200, type: "file" },
+      "assets/logo.png": { sha256: "f6", size: 18990, type: "file" },
+      "src/backdoor.php": { sha256: "99", size: 780, type: "file" }
+    };
+    A = { files: oldSnap, saved: new Date().toISOString() };
+    B = { files: newSnap, saved: new Date().toISOString() };
+    setState("A"); setState("B"); updateCompareBtn();
+    render(FimEngine.compareMaps(oldSnap, newSnap), "sample: a web project after a suspicious deploy");
+  });
+
+  // test hook: lets automated tests render arbitrary diffs
+  window.__fimRender = render;
+
+  $("reset").addEventListener("click", function () {
+    A = null; B = null;
+    showErrors([]);
+    setState("A"); setState("B"); updateCompareBtn();
+    $("out").innerHTML = '<div class="empty">Nothing compared yet.</div>';
+    $("pickA").value = ""; $("pickB").value = "";
+  });
+})();
+</script>
+</body>
+</html>
