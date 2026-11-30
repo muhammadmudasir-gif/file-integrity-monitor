@@ -1,0 +1,654 @@
+[
+ {
+  "name": "no change",
+  "old": {
+   "a": {
+    "sha256": "h1",
+    "size": 10,
+    "type": "file"
+   },
+   "b": {
+    "sha256": "h2",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "new": {
+   "a": {
+    "sha256": "h1",
+    "size": 10,
+    "type": "file"
+   },
+   "b": {
+    "sha256": "h2",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "expected": {
+   "modified": [],
+   "added": [],
+   "deleted": [],
+   "moved": []
+  }
+ },
+ {
+  "name": "modified",
+  "old": {
+   "a": {
+    "sha256": "h1",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "new": {
+   "a": {
+    "sha256": "h9",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "expected": {
+   "modified": [
+    "a"
+   ],
+   "added": [],
+   "deleted": [],
+   "moved": []
+  }
+ },
+ {
+  "name": "added+deleted",
+  "old": {
+   "a": {
+    "sha256": "h1",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "new": {
+   "b": {
+    "sha256": "h2",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "expected": {
+   "modified": [],
+   "added": [
+    "b"
+   ],
+   "deleted": [
+    "a"
+   ],
+   "moved": []
+  }
+ },
+ {
+  "name": "rename",
+  "old": {
+   "a": {
+    "sha256": "h1",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "new": {
+   "z": {
+    "sha256": "h1",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "expected": {
+   "modified": [],
+   "added": [],
+   "deleted": [],
+   "moved": [
+    {
+     "from": "a",
+     "to": "z"
+    }
+   ]
+  }
+ },
+ {
+  "name": "move+edit",
+  "old": {
+   "a": {
+    "sha256": "h1",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "new": {
+   "b": {
+    "sha256": "h2",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "expected": {
+   "modified": [],
+   "added": [
+    "b"
+   ],
+   "deleted": [
+    "a"
+   ],
+   "moved": []
+  }
+ },
+ {
+  "name": "empty files not moved",
+  "old": {
+   "a": {
+    "sha256": "e",
+    "size": 0,
+    "type": "file"
+   }
+  },
+  "new": {
+   "b": {
+    "sha256": "e",
+    "size": 0,
+    "type": "file"
+   }
+  },
+  "expected": {
+   "modified": [],
+   "added": [
+    "b"
+   ],
+   "deleted": [
+    "a"
+   ],
+   "moved": []
+  }
+ },
+ {
+  "name": "dupes one-to-one",
+  "old": {
+   "a": {
+    "sha256": "d",
+    "size": 10,
+    "type": "file"
+   },
+   "b": {
+    "sha256": "d",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "new": {
+   "c": {
+    "sha256": "d",
+    "size": 10,
+    "type": "file"
+   },
+   "e": {
+    "sha256": "d",
+    "size": 10,
+    "type": "file"
+   },
+   "f": {
+    "sha256": "d",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "expected": {
+   "modified": [],
+   "added": [
+    "f"
+   ],
+   "deleted": [],
+   "moved": [
+    {
+     "from": "a",
+     "to": "c"
+    },
+    {
+     "from": "b",
+     "to": "e"
+    }
+   ]
+  }
+ },
+ {
+  "name": "type change",
+  "old": {
+   "a": {
+    "sha256": "h1",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "new": {
+   "a": {
+    "sha256": "h1",
+    "size": 10,
+    "type": "symlink"
+   }
+  },
+  "expected": {
+   "modified": [
+    "a"
+   ],
+   "added": [],
+   "deleted": [],
+   "moved": []
+  }
+ },
+ {
+  "name": "empty both",
+  "old": {},
+  "new": {},
+  "expected": {
+   "modified": [],
+   "added": [],
+   "deleted": [],
+   "moved": []
+  }
+ },
+ {
+  "name": "many",
+  "old": {
+   "f0": {
+    "sha256": "h0",
+    "size": 10,
+    "type": "file"
+   },
+   "f1": {
+    "sha256": "h1",
+    "size": 10,
+    "type": "file"
+   },
+   "f2": {
+    "sha256": "h2",
+    "size": 10,
+    "type": "file"
+   },
+   "f3": {
+    "sha256": "h3",
+    "size": 10,
+    "type": "file"
+   },
+   "f4": {
+    "sha256": "h4",
+    "size": 10,
+    "type": "file"
+   },
+   "f5": {
+    "sha256": "h5",
+    "size": 10,
+    "type": "file"
+   },
+   "f6": {
+    "sha256": "h6",
+    "size": 10,
+    "type": "file"
+   },
+   "f7": {
+    "sha256": "h7",
+    "size": 10,
+    "type": "file"
+   },
+   "f8": {
+    "sha256": "h8",
+    "size": 10,
+    "type": "file"
+   },
+   "f9": {
+    "sha256": "h9",
+    "size": 10,
+    "type": "file"
+   },
+   "f10": {
+    "sha256": "h10",
+    "size": 10,
+    "type": "file"
+   },
+   "f11": {
+    "sha256": "h11",
+    "size": 10,
+    "type": "file"
+   },
+   "f12": {
+    "sha256": "h12",
+    "size": 10,
+    "type": "file"
+   },
+   "f13": {
+    "sha256": "h13",
+    "size": 10,
+    "type": "file"
+   },
+   "f14": {
+    "sha256": "h14",
+    "size": 10,
+    "type": "file"
+   },
+   "f15": {
+    "sha256": "h15",
+    "size": 10,
+    "type": "file"
+   },
+   "f16": {
+    "sha256": "h16",
+    "size": 10,
+    "type": "file"
+   },
+   "f17": {
+    "sha256": "h17",
+    "size": 10,
+    "type": "file"
+   },
+   "f18": {
+    "sha256": "h18",
+    "size": 10,
+    "type": "file"
+   },
+   "f19": {
+    "sha256": "h19",
+    "size": 10,
+    "type": "file"
+   },
+   "f20": {
+    "sha256": "h20",
+    "size": 10,
+    "type": "file"
+   },
+   "f21": {
+    "sha256": "h21",
+    "size": 10,
+    "type": "file"
+   },
+   "f22": {
+    "sha256": "h22",
+    "size": 10,
+    "type": "file"
+   },
+   "f23": {
+    "sha256": "h23",
+    "size": 10,
+    "type": "file"
+   },
+   "f24": {
+    "sha256": "h24",
+    "size": 10,
+    "type": "file"
+   },
+   "f25": {
+    "sha256": "h25",
+    "size": 10,
+    "type": "file"
+   },
+   "f26": {
+    "sha256": "h26",
+    "size": 10,
+    "type": "file"
+   },
+   "f27": {
+    "sha256": "h27",
+    "size": 10,
+    "type": "file"
+   },
+   "f28": {
+    "sha256": "h28",
+    "size": 10,
+    "type": "file"
+   },
+   "f29": {
+    "sha256": "h29",
+    "size": 10,
+    "type": "file"
+   },
+   "f30": {
+    "sha256": "h30",
+    "size": 10,
+    "type": "file"
+   },
+   "f31": {
+    "sha256": "h31",
+    "size": 10,
+    "type": "file"
+   },
+   "f32": {
+    "sha256": "h32",
+    "size": 10,
+    "type": "file"
+   },
+   "f33": {
+    "sha256": "h33",
+    "size": 10,
+    "type": "file"
+   },
+   "f34": {
+    "sha256": "h34",
+    "size": 10,
+    "type": "file"
+   },
+   "f35": {
+    "sha256": "h35",
+    "size": 10,
+    "type": "file"
+   },
+   "f36": {
+    "sha256": "h36",
+    "size": 10,
+    "type": "file"
+   },
+   "f37": {
+    "sha256": "h37",
+    "size": 10,
+    "type": "file"
+   },
+   "f38": {
+    "sha256": "h38",
+    "size": 10,
+    "type": "file"
+   },
+   "f39": {
+    "sha256": "h39",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "new": {
+   "f0": {
+    "sha256": "x0",
+    "size": 10,
+    "type": "file"
+   },
+   "f1": {
+    "sha256": "h1",
+    "size": 10,
+    "type": "file"
+   },
+   "f2": {
+    "sha256": "h2",
+    "size": 10,
+    "type": "file"
+   },
+   "f3": {
+    "sha256": "h3",
+    "size": 10,
+    "type": "file"
+   },
+   "f4": {
+    "sha256": "h4",
+    "size": 10,
+    "type": "file"
+   },
+   "f5": {
+    "sha256": "h5",
+    "size": 10,
+    "type": "file"
+   },
+   "f6": {
+    "sha256": "h6",
+    "size": 10,
+    "type": "file"
+   },
+   "f7": {
+    "sha256": "x7",
+    "size": 10,
+    "type": "file"
+   },
+   "f8": {
+    "sha256": "h8",
+    "size": 10,
+    "type": "file"
+   },
+   "f9": {
+    "sha256": "h9",
+    "size": 10,
+    "type": "file"
+   },
+   "f10": {
+    "sha256": "h10",
+    "size": 10,
+    "type": "file"
+   },
+   "f11": {
+    "sha256": "h11",
+    "size": 10,
+    "type": "file"
+   },
+   "f12": {
+    "sha256": "h12",
+    "size": 10,
+    "type": "file"
+   },
+   "f13": {
+    "sha256": "h13",
+    "size": 10,
+    "type": "file"
+   },
+   "f14": {
+    "sha256": "x14",
+    "size": 10,
+    "type": "file"
+   },
+   "f15": {
+    "sha256": "h15",
+    "size": 10,
+    "type": "file"
+   },
+   "f16": {
+    "sha256": "h16",
+    "size": 10,
+    "type": "file"
+   },
+   "f17": {
+    "sha256": "h17",
+    "size": 10,
+    "type": "file"
+   },
+   "f18": {
+    "sha256": "h18",
+    "size": 10,
+    "type": "file"
+   },
+   "f19": {
+    "sha256": "h19",
+    "size": 10,
+    "type": "file"
+   },
+   "f20": {
+    "sha256": "h20",
+    "size": 10,
+    "type": "file"
+   },
+   "f21": {
+    "sha256": "x21",
+    "size": 10,
+    "type": "file"
+   },
+   "f22": {
+    "sha256": "h22",
+    "size": 10,
+    "type": "file"
+   },
+   "f23": {
+    "sha256": "h23",
+    "size": 10,
+    "type": "file"
+   },
+   "f24": {
+    "sha256": "h24",
+    "size": 10,
+    "type": "file"
+   },
+   "f25": {
+    "sha256": "h25",
+    "size": 10,
+    "type": "file"
+   },
+   "f26": {
+    "sha256": "h26",
+    "size": 10,
+    "type": "file"
+   },
+   "f27": {
+    "sha256": "h27",
+    "size": 10,
+    "type": "file"
+   },
+   "f28": {
+    "sha256": "x28",
+    "size": 10,
+    "type": "file"
+   },
+   "f29": {
+    "sha256": "h29",
+    "size": 10,
+    "type": "file"
+   },
+   "f30": {
+    "sha256": "h30",
+    "size": 10,
+    "type": "file"
+   },
+   "f31": {
+    "sha256": "h31",
+    "size": 10,
+    "type": "file"
+   },
+   "f32": {
+    "sha256": "h32",
+    "size": 10,
+    "type": "file"
+   },
+   "f33": {
+    "sha256": "h33",
+    "size": 10,
+    "type": "file"
+   },
+   "f34": {
+    "sha256": "h34",
+    "size": 10,
+    "type": "file"
+   }
+  },
+  "expected": {
+   "modified": [
+    "f0",
+    "f14",
+    "f21",
+    "f28",
+    "f7"
+   ],
+   "added": [],
+   "deleted": [
+    "f35",
+    "f36",
+    "f37",
+    "f38",
+    "f39"
+   ],
+   "moved": []
+  }
+ }
+]
